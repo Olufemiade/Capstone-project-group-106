@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
+    "build": "npm --prefix event-ui ci && npm --prefix event-ui run build",
     "demo": "node Scripts/demo.js",
     "benchmark": "node Scripts/benchmark-lookup.js",
     "seed": "node Scripts/seed.js",

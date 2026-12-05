@@ -147,6 +147,14 @@ npm run dev
 
 Run `npm run dev` from `event-ui`, not from the project root. The root package has no `dev` script.
 
+### Deploy to production
+
+This app stores its data in SQLite. Deploy it to a Node host with a persistent disk; Vercel serverless functions do not provide persistent local storage for this database.
+
+The repository includes a Render Blueprint in `render.yaml`. In Render, create a new Blueprint from this repository and deploy the `event-ticketing` service. The Blueprint builds the React app, runs the API, generates separate JWT and ticket-signing secrets, and mounts persistent storage at `/var/data`. The built React app and API are served from the same service.
+
+The persistent disk requires a paid Render web service plan. Back up the database with `node backup-database.mjs`; set `DATABASE_PATH` to the mounted database file path when running the backup outside the service.
+
 ### If something goes wrong
 
 | You see | Do this |

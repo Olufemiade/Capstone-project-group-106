@@ -49,7 +49,28 @@ export function createBookingService(
         async listBookings(userId) {
             const ownerId = requireUser(userId);
             const bookings = await repository.listBookings();
-            return bookings.filter(booking => booking.userId === ownerId);
+            const ownedBookings = bookings.filter(booking => booking.userId === ownerId);
+            return Promise.all(ownedBookings.map(async (booking) => {
+                const [event, tier] = await Promise.all([
+                    repository.getEvent(booking.eventId),
+                    repository.getTier(booking.tierId)
+                ]);
+                if (!event || !tier) {
+                    throw new Error("A booking is missing its event or ticket tier.");
+                }
+
+                return {
+                    ...booking,
+                    event: {
+                        title: event.title,
+                        venue: event.venue,
+                        city: event.city,
+                        startsAt: event.date
+                    },
+                    tierName: tier.name,
+                    amountCents: booking.totalPriceCents
+                };
+            }));
         },
          async bookTickets(input = {}, userId, { seatsAlreadyReserved = false } = {}) {
             const ownerId = requireUser(userId);

@@ -46,6 +46,13 @@ function withHold(booking) {
   return { ...booking, holdUntil: booking.holdUntil ?? new Date(created + HOLD_SECONDS * 1000).toISOString() };
 }
 
+function normalizeBooking(booking) {
+  return {
+    ...booking,
+    amountCents: booking.amountCents ?? booking.totalPriceCents,
+  };
+}
+
 // ---- accounts ----
 
 // POST /api/auth/signup -> { token, user }
@@ -58,9 +65,10 @@ export function login({ email, password }) {
   return request('/api/auth/login', { method: 'POST', body: { email, password } });
 }
 
-// GET /api/auth/me -> the user the token belongs to
-export function me() {
-  return request('/api/auth/me');
+// GET /api/auth/me -> { user }, the user the token belongs to
+export async function me() {
+  const result = await request('/api/auth/me');
+  return result.user;
 }
 
 // ---- events (everyone) ----
@@ -102,17 +110,29 @@ export async function getEvent(id) {
 
 // ---- attendee ----
 
-export async function createBooking({ tierId, quantity }) {
-  return withHold(await request('/api/bookings', { method: 'POST', body: { tierId, quantity } }));
+export async function createBooking({ eventId, tierId, quantity, customerName }) {
+  const booking = await request('/api/bookings', {
+    method: 'POST',
+    body: { eventId, tierId, quantity, customerName },
+  });
+  return withHold(normalizeBooking(booking));
 }
 
 export async function pay(reference, paymentToken) {
-  return withHold(await request(`/api/bookings/${encodeURIComponent(reference)}/pay`, { method: 'POST', body: { paymentToken } }));
+  const booking = await request(`/api/bookings/${encodeURIComponent(reference)}/pay`, {
+    method: 'POST',
+    body: { decline: paymentToken === 'tok_declined' },
+  });
+  return withHold(normalizeBooking(booking));
 }
 
-// GET /api/bookings -> { bookings: [...] }, newest first, only the caller's own
-export function listMyBookings() {
-  return request('/api/bookings');
+// GET /api/bookings -> [...], only the caller's own bookings, with display details.
+export async function listMyBookings() {
+  const bookings = await request('/api/bookings');
+  if (!Array.isArray(bookings)) {
+    throw new Error('The server returned an invalid bookings response.');
+  }
+  return { bookings };
 }
 
 // ---- organizer ----

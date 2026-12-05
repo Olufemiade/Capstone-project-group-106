@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { createApp } from "../http/app.js";
 
-async function withServer(run) {
-    const server = createApp();
+async function withServer(run, options) {
+    const server = createApp(options);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
@@ -57,6 +60,18 @@ test("serves files from the public directory", async () => {
         assert.equal(response.status, 200);
         assert.match(await response.text(), /Event Ticketing/);
     });
+});
+
+test("serves the React entrypoint for client-side routes", async (t) => {
+    const publicDir = mkdtempSync(path.join(tmpdir(), "ticketing-spa-"));
+    t.after(() => rmSync(publicDir, { recursive: true, force: true }));
+    writeFileSync(path.join(publicDir, "index.html"), "<div>React app</div>");
+
+    await withServer(async (baseUrl) => {
+        const response = await fetch(`${baseUrl}/events/test-event`);
+        assert.equal(response.status, 200);
+        assert.match(await response.text(), /React app/);
+    }, { publicDir });
 });
 
 test("does not serve files outside the public directory", async () => {

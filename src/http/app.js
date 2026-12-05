@@ -1,7 +1,7 @@
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import { Router } from "./router.js";
 import { createMemoryRepository } from "../repositories/memory.js";
 import { createEventService } from "../services/eventService.js";
@@ -18,9 +18,16 @@ import {createMaintenanceJob} from "../jobs/maintenance.js";
 import { createIpRateLimiter } from "../lib/rateLimiter.js";
 
 
-const DEFAULT_PUBLIC_DIR = fileURLToPath(
+const FRONTEND_DIST_DIR = fileURLToPath(
+    new URL("../../event-ui/dist/", import.meta.url)
+);
+const LEGACY_PUBLIC_DIR = fileURLToPath(
     new URL("../../public/", import.meta.url)
 );
+const DEFAULT_PUBLIC_DIR = process.env.NODE_ENV === "production"
+    && existsSync(path.join(FRONTEND_DIST_DIR, "index.html"))
+    ? FRONTEND_DIST_DIR
+    : LEGACY_PUBLIC_DIR;
 
 const CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -119,6 +126,18 @@ async function serveStatic(response, pathname, publicDir) {
 });
         response.end(contents);
     } catch {
+        const indexPath = path.join(publicDir, "index.html");
+        if (!path.extname(relativePath) && existsSync(indexPath)) {
+            const contents = await fs.readFile(indexPath);
+            response.writeHead(200, {
+                "Content-Type": "text/html; charset=utf-8",
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "strict-origin-when-cross-origin",
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+            });
+            response.end(contents);
+            return;
+        }
         sendJson(response, 404, {
             error: { code: "NOT_FOUND", message: "The requested resource was not found." }
         });

@@ -10,7 +10,7 @@ const defaultDatabasePath = path.resolve(
     "../../data/event-ticketing.db"
 );
 
-export function createDatabase(databasePath = defaultDatabasePath) {
+export function createDatabase(databasePath = process.env.DATABASE_PATH ?? defaultDatabasePath) {
     mkdirSync(path.dirname(databasePath), { recursive: true });
     const db = new DatabaseSync(databasePath);
 

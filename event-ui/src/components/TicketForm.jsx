@@ -15,7 +15,7 @@ import {
 import { createBooking } from '../api/api.js';
 import { formatMoney } from '../lib/format.js';
 
-export default function TicketForm({ event, onBooked }) {
+export default function TicketForm({ event, customerName, onBooked }) {
   const firstAvailable = event.tiers.find((t) => t.seatsLeft > 0);
   const [tierId, setTierId] = useState(firstAvailable?.id ?? '');
   const [quantity, setQuantity] = useState(1);
@@ -36,7 +36,12 @@ export default function TicketForm({ event, onBooked }) {
     setBusy(true);
     setError('');
     try {
-      onBooked(await createBooking({ tierId, quantity }));
+      onBooked(await createBooking({
+        eventId: event.id,
+        tierId,
+        quantity,
+        customerName,
+      }));
     } catch (err) {
       setError(err.message);
       setBusy(false);

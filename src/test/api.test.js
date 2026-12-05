@@ -381,6 +381,39 @@ test("API exposes Build 2 validation and search failures through HTTP", async ()
     });
 });
 
+test("booking list includes the event and tier details used by the tickets page", async () => {
+    await withServer(async (baseUrl) => {
+        const { event, tier } = await createPublishedEvent(baseUrl, {
+            title: "Tickets Page Event"
+        });
+        const created = await request(baseUrl, "/api/bookings", {
+            method: "POST",
+            userId: "attendee-1",
+            body: {
+                eventId: event.id,
+                tierId: tier.id,
+                customerName: "Grace",
+                quantity: 2
+            }
+        });
+        assert.equal(created.response.status, 201);
+
+        const listed = await request(baseUrl, "/api/bookings", {
+            userId: "attendee-1"
+        });
+        assert.equal(listed.response.status, 200);
+        assert.equal(listed.data.length, 1);
+        assert.deepEqual(listed.data[0].event, {
+            title: "Tickets Page Event",
+            venue: "Civic Centre",
+            city: "Akure",
+            startsAt: "2026-12-05"
+        });
+        assert.equal(listed.data[0].tierName, "General");
+        assert.equal(listed.data[0].amountCents, 500000);
+    });
+});
+
 test("API rejects every invalid booking quantity without changing seats", async () => {
     await withServer(async (baseUrl) => {
         const { event, tier } = await createPublishedEvent(baseUrl, { capacity: 10 });

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: event-ticketing
+    runtime: node
+    plan: starter
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    disk:
+      name: event-ticketing-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/event-ticketing.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TICKET_SECRET
+        generateValue: true

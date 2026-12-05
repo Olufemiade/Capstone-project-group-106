@@ -1,8 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
+import path from "node:path";
 
-const db = new DatabaseSync("data/event-ticketing.db");
+const databasePath = path.resolve(
+    process.env.DATABASE_PATH ?? "data/event-ticketing.db"
+);
+const backupPath = path.join(path.dirname(databasePath), "event-ticketing-backup.db");
+const db = new DatabaseSync(databasePath);
 
-db.exec("VACUUM INTO 'data/event-ticketing-backup.db'");
+db.exec(`VACUUM INTO '${backupPath.replaceAll("'", "''")}'`);
 
 db.close();
 
