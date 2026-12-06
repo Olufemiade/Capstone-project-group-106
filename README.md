@@ -149,9 +149,11 @@ Run `npm run dev` from `event-ui`, not from the project root. The root package h
 
 ### Deploy to production
 
-This app stores its data in SQLite. Deploy it to a Node host with a persistent disk; Vercel serverless functions do not provide persistent local storage for this database.
+This app stores its data in SQLite. For deployments that need durable data, use a Node host with a persistent disk.
 
-The repository includes a Render Blueprint in `render.yaml`. In Render, create a new Blueprint from this repository and deploy the `event-ticketing` service. The Blueprint builds the React app, runs the API, generates separate JWT and ticket-signing secrets, and mounts persistent storage at `/var/data`. The built React app and API are served from the same service.
+The repository includes a Vercel configuration that builds the React frontend and serves the existing API through `api/index.js`. Set `JWT_SECRET` and `TICKET_SECRET` to separate values of at least 32 characters in the Vercel project environment. Without persistent storage, Vercel's local SQLite database is ephemeral and may be reset between deployments or serverless invocations.
+
+The repository includes a Render Blueprint in `render.yaml`. In Render, create a new Blueprint from this repository and deploy the `event-ticketing` service. The Blueprint builds the React app, seeds a demo event on startup, runs the API, generates separate JWT and ticket-signing secrets, and mounts persistent storage at `/var/data`. The built React app and API are served from the same service.
 
 The persistent disk requires a paid Render web service plan. Back up the database with `node backup-database.mjs`; set `DATABASE_PATH` to the mounted database file path when running the backup outside the service.
 
