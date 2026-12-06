@@ -1,8 +1,11 @@
 import { createApp } from "../src/http/app.js";
 import { createSQLiteRepository } from "../src/repositories/sqlite.js";
 import { fileURLToPath } from "node:url";
+import { seedDemoData } from "../scripts/seed.js";
 
 process.env.DATABASE_PATH ??= "/tmp/event-ticketing.db";
+
+seedDemoData().close();
 
 const repository = createSQLiteRepository();
 const app = createApp({
